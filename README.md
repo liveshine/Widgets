@@ -51,10 +51,25 @@ The app uses the Gemini `generateContent` API with JSON output mode. Temporary H
 
 1. Open the repository's **Actions** tab.
 2. Select **Android build** and run the workflow, or let a commit trigger it.
-3. Open a completed run and download the `linkwidget-debug-apk` artifact.
-4. Extract the ZIP and install the APK on Android.
+3. Download the `widget-studio-debug-apk` artifact for development builds, or install `widget-studio.apk` from the latest Release for the persistent-signature update channel.
+4. Extract the debug artifact ZIP before installing. The published Release APK is a signed installable APK.
 
-The artifact is a debug APK, not a Play Store release.
+## In-app updates
+
+The app checks the latest public GitHub Release when it opens and every 15 minutes while it remains in the foreground. When a newer signed APK is published, the Start screen shows an **Update available** card. Tapping **Update now** downloads the APK and opens Android's installer; Android still asks the user to confirm installation.
+
+For every successful push/workflow run on `main`, the workflow builds a release APK signed with the persistent app key and publishes it as the latest GitHub Release. The debug APK artifact remains available for development, but it is not the update channel.
+
+### One-time repository setup
+
+1. Open **Settings → Secrets and variables → Actions** in this repository.
+2. Create a repository secret named `WIDGETS_KEYSTORE_PASSWORD`.
+3. Use the signing password supplied to the repository owner. The corresponding PKCS#12 keystore is encrypted in `signing/widget-studio-signing.p12.enc.b64`; the password is not stored in the repository.
+4. Run **Actions → Android build → Run workflow** once. After the signed release is published, install the `widget-studio.apk` asset from the latest Release.
+
+**Important migration note:** Older debug APKs were signed with runner-generated debug certificates, which can differ between workflow runs. Android only installs an in-place app update when the signing certificate matches. The first installation of the persistent-signature release may therefore require one final uninstall/reinstall of an older debug build. After that one-time migration, future successful workflows can be installed from the in-app update card without uninstalling the app.
+
+The in-app installer uses Android's standard package installer. On first use, Android may ask you to allow Widget Studio to install APK updates from this source; the user must approve the install.
 
 ## Current limitations
 
