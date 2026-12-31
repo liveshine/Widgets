@@ -65,7 +65,7 @@ class LinkGlanceWidget : GlanceAppWidget() {
         }
         val bitmap = selectedDesign?.let { loadWidgetImage(context, it) }
         provideContent {
-            if (selectedDesign == null) EmptyWidget() else AdaptiveWidgetContent(selectedDesign, bitmap)
+            if (selectedDesign == null) EmptyWidget() else AdaptiveWidgetContent(context, selectedDesign, bitmap)
         }
     }
 
@@ -141,13 +141,17 @@ private fun EmptyWidget() {
 }
 
 @Composable
-private fun AdaptiveWidgetContent(design: WidgetDesign, bitmap: Bitmap?) {
+private fun AdaptiveWidgetContent(context: Context, design: WidgetDesign, bitmap: Bitmap?) {
     val size = LocalSize.current
     val compact = size.width < 190.dp || size.height < 105.dp
     val background = composeColor(design.background())
     val foreground = composeColor(design.foreground())
     val accent = composeColor(design.accent())
-    val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(design.url))
+    val openIntent = if (design.url.isBlank()) {
+        Intent(context, MainActivity::class.java)
+    } else {
+        Intent(Intent.ACTION_VIEW, Uri.parse(design.url))
+    }
 
     Column(
         modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
@@ -288,7 +292,9 @@ private fun ListWidget(design: WidgetDesign, foreground: Color, compact: Boolean
 @Composable
 private fun ActionsWidget(design: WidgetDesign, foreground: Color, accent: Color, compact: Boolean) {
     Text(design.title, style = TextStyle(color = ColorProvider(foreground), fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-    val actions = design.actions.ifEmpty { listOf(WidgetAction(design.buttonLabel, design.url)) }
+    val actions = design.actions.ifEmpty {
+        if (design.url.isNotBlank()) listOf(WidgetAction(design.buttonLabel, design.url)) else emptyList()
+    }
     actions.take(if (compact) 2 else 3).forEach { action ->
         Box(
             modifier = GlanceModifier.fillMaxWidth().padding(top = 5.dp)
