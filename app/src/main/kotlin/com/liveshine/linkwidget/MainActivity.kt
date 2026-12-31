@@ -1,6 +1,7 @@
 package com.liveshine.linkwidget
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -11,6 +12,8 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -48,6 +51,10 @@ class MainActivity : Activity() {
     private lateinit var imageButton: Button
 
     private var selectedImageUri = ""
+    private var availableUpdate: AppUpdate? = null
+    private var updateCard: View? = null
+    private var updateCheckRunning = false
+    private var pendingUpdateInstallId: Long? = null
     private var selectedTemplate = "auto"
     private var latestDesign: WidgetDesign? = null
     private var draftUrl = ""
@@ -144,6 +151,148 @@ class MainActivity : Activity() {
 
         latestDesign = WidgetPreferences.getLatest(this)
         showStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val pendingInstall = pendingUpdateInstallId
+        if (pendingInstall != null && canInstallUnknownApps()) {
+            pendingUpdateInstallId = null
+            openDownloadedUpdate(pendingInstall)
+        }
+        checkForUpdates()
+    }
+
+    private fun checkForUpdates() {
+        if (updateCheckRunning || isFinishing) return
+        updateCheckRunning = true
+        executor.execute {
+            val update = try {
+                AppUpdateChecker.findUpdate(this)
+            } catch (_: Exception) {
+                null
+            }
+            runOnUiThread {
+                updateCheckRunning = false
+                availableUpdate = update
+                if (::body.isInitialized && currentTab == TAB_START) {
+                    renderUpdateCard(update)
+                }
+            }
+        }
+    }
+
+    private fun renderUpdateCard(update: AppUpdate?) {
+        updateCard?.let { body.removeView(it) }
+        updateCard = null
+        if (update == null || currentTab != TAB_START) return
+
+        val card = addCard(body, C_PANEL, 22, 15)
+        body.removeView(card)
+        body.addView(card, 0)
+        card.addView(text("UPDATE AVAILABLE", 9f, C_LIME, true))
+        card.addView(text("Widget Studio  ${update.versionName}", 17f, Color.WHITE, true).apply {
+            setPadding(0, dp(5), 0, dp(9))
+        })
+        card.addView(makeButton("↓  Update now", C_LIME, C_BLACK, 14f) {
+            downloadUpdate(update)
+        }, matchWidth())
+        updateCard = card
+    }
+
+    private fun downloadUpdate(update: AppUpdate) {
+        try {
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val request = DownloadManager.Request(Uri.parse(update.downloadUrl))
+                .setTitle("Widget Studio update")
+                .setDescription("Downloading version ${update.versionName}")
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(false)
+                .setDestinationInExternalFilesDir(
+                    this,
+                    Environment.DIRECTORY_DOWNLOADS,
+                    "widget-studio-${update.versionCode}.apk"
+                )
+            val downloadId = manager.enqueue(request)
+            Toast.makeText(this, "Downloading Widget Studio update…", Toast.LENGTH_SHORT).show()
+
+            executor.execute {
+                var completed = false
+                var failureReason = 0
+                for (attempt in 0 until 240) {
+                    var state = -1
+                    var reason = 0
+                    manager.query(DownloadManager.Query().setFilterById(downloadId))?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            state = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                            reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                        }
+                    }
+                    if (state == DownloadManager.STATUS_SUCCESSFUL) {
+                        completed = true
+                        break
+                    }
+                    if (state == DownloadManager.STATUS_FAILED) {
+                        failureReason = reason
+                        break
+                    }
+                    try {
+                        Thread.sleep(500)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        break
+                    }
+                }
+                runOnUiThread {
+                    if (completed) {
+                        pendingUpdateInstallId = downloadId
+                        openDownloadedUpdate(downloadId)
+                    } else {
+                        val detail = if (failureReason != 0) " (code $failureReason)" else ""
+                        Toast.makeText(this, "Update download failed$detail. Try again.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "Could not download update.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun canInstallUnknownApps(): Boolean =
+        android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+
+    private fun openDownloadedUpdate(downloadId: Long) {
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val apkUri = manager.getUriForDownloadedFile(downloadId)
+        if (apkUri == null) {
+            pendingUpdateInstallId = null
+            Toast.makeText(this, "Downloaded APK could not be opened. Download it again.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        if (!canInstallUnknownApps()) {
+            pendingUpdateInstallId = downloadId
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(settingsIntent)
+            Toast.makeText(this, "Allow Widget Studio to install updates, then return here.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        pendingUpdateInstallId = null
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(apkUri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(installIntent)
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "Could not open Android installer.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showStart() {
@@ -258,6 +407,7 @@ class MainActivity : Activity() {
         addWidgetButton.isEnabled = latestDesign != null
         addWidgetButton.alpha = if (addWidgetButton.isEnabled) 1f else 0.45f
         actionCard.addView(addWidgetButton, matchWidth().apply { topMargin = dp(10) })
+        renderUpdateCard(availableUpdate)
     }
 
     private fun showRecent() {
