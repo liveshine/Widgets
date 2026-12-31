@@ -209,11 +209,7 @@ class MainActivity : Activity() {
         customize.addView(sizeSpinner, matchWidth())
         fieldLabel(customize, "AI MODEL", light = true)
         modelSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                models
-            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            adapter = modelAdapter()
             background = rounded(C_DARK_CARD, 13)
             setPadding(dp(8), dp(3), dp(8), dp(3))
         }
@@ -328,8 +324,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), 0, dp(9))
         })
         val settingsModelSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item, models)
+            adapter = modelAdapter()
             background = rounded(C_DARK_CARD, 13)
         }
         val savedModel = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -536,8 +531,37 @@ class MainActivity : Activity() {
         return field
     }
 
+    private fun modelAdapter(): ArrayAdapter<ModelOption> =
+        object : ArrayAdapter<ModelOption>(this, android.R.layout.simple_spinner_item, models) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                (super.getView(position, convertView, parent) as TextView).apply {
+                    setTextColor(Color.WHITE)
+                    textSize = 13f
+                }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+                (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                    setTextColor(C_BLACK)
+                    setBackgroundColor(Color.WHITE)
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                }
+        }.apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+
     private fun styledSpinner(items: List<String>): Spinner = Spinner(this).apply {
-        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
+        adapter = object : ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_spinner_item, items) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                (super.getView(position, convertView, parent) as TextView).apply {
+                    setTextColor(Color.WHITE)
+                    textSize = 13f
+                }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+                (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                    setTextColor(C_BLACK)
+                    setBackgroundColor(Color.WHITE)
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                }
+        }.apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         background = rounded(C_DARK_CARD, 13)
         setPadding(dp(8), dp(3), dp(8), dp(3))
     }
