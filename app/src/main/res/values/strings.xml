@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LinkWidget AI</string>
+    <string name="widget_configure_title">Set up your LinkWidget</string>
+    <string name="widget_description">An AI-designed card that opens your chosen link.</string>
+</resources>
