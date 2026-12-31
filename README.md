@@ -51,7 +51,7 @@ The app uses the Gemini `generateContent` API with JSON output mode. Temporary H
 
 1. Open the repository's **Actions** tab.
 2. Select **Android build** and run the workflow, or let a commit trigger it.
-3. Download the `widget-studio-debug-apk` artifact for development builds, or install `widget-studio.apk` from the latest Release for the persistent-signature update channel.
+3. Download the `linkwidget-debug-apk` artifact for development builds, or install `widget-studio.apk` from the latest Release for the persistent-signature update channel.
 4. Extract the debug artifact ZIP before installing. The published Release APK is a signed installable APK.
 
 ## In-app updates
@@ -67,7 +67,7 @@ For every successful push/workflow run on `main`, the workflow builds a release 
 3. Use the signing password supplied to the repository owner. The corresponding PKCS#12 keystore is encrypted in `signing/widget-studio-signing.p12.enc.b64`; the password is not stored in the repository.
 4. Run **Actions → Android build → Run workflow** once. After the signed release is published, install the `widget-studio.apk` asset from the latest Release.
 
-**Important migration note:** Older debug APKs were signed with runner-generated debug certificates, which can differ between workflow runs. Android only installs an in-place app update when the signing certificate matches. The first installation of the persistent-signature release may therefore require one final uninstall/reinstall of an older debug build. After that one-time migration, future successful workflows can be installed from the in-app update card without uninstalling the app.
+**Important migration note:** Older debug APKs were signed with runner-generated debug certificates, which can differ between workflow runs. Android only installs an in-place app update when the signing certificate matches. The first installation of the persistent-signature release may therefore require one final uninstall/reinstall of an older debug build. Uninstalling clears that old app's local API key and saved widget designs, so make sure you can re-enter your Gemini key before migrating. After that one-time migration, future successful workflows can be installed from the in-app update card without uninstalling the app.
 
 The in-app installer uses Android's standard package installer. On first use, Android may ask you to allow Widget Studio to install APK updates from this source; the user must approve the install.
 
