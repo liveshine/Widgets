@@ -69,7 +69,7 @@ data class WidgetDesign(
             return try {
                 val json = JSONObject(raw)
                 val url = json.optString("url").trim()
-                if (!isWebUrl(url)) return null
+                if (url.isNotBlank() && !isWebUrl(url)) return null
 
                 val parsedItems = ArrayList<String>()
                 val array = json.optJSONArray("items") ?: JSONArray()
