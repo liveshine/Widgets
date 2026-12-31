@@ -2,6 +2,7 @@ package com.liveshine.linkwidget
 
 import android.content.Context
 import android.graphics.Color
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class WidgetDesign(
@@ -14,42 +15,78 @@ data class WidgetDesign(
     val backgroundColor: String,
     val textColor: String,
     val accentColor: String,
-    val sizePreset: String
+    val sizePreset: String,
+    val kind: String = "text",
+    val eyebrow: String = "",
+    val metricValue: String = "",
+    val metricLabel: String = "",
+    val progressPercent: Int = 0,
+    val items: List<String> = emptyList()
 ) {
-    fun toJson(): String = JSONObject()
-        .put("url", url)
-        .put("title", title)
-        .put("subtitle", subtitle)
-        .put("buttonLabel", buttonLabel)
-        .put("imageUri", imageUri)
-        .put("imageUrl", imageUrl)
-        .put("backgroundColor", backgroundColor)
-        .put("textColor", textColor)
-        .put("accentColor", accentColor)
-        .put("sizePreset", sizePreset)
-        .toString()
+    fun toJson(): String {
+        val itemArray = JSONArray()
+        items.take(5).forEach { itemArray.put(it.take(70)) }
+        return JSONObject()
+            .put("url", url)
+            .put("title", title)
+            .put("subtitle", subtitle)
+            .put("buttonLabel", buttonLabel)
+            .put("imageUri", imageUri)
+            .put("imageUrl", imageUrl)
+            .put("backgroundColor", backgroundColor)
+            .put("textColor", textColor)
+            .put("accentColor", accentColor)
+            .put("sizePreset", sizePreset)
+            .put("kind", kind)
+            .put("eyebrow", eyebrow)
+            .put("metricValue", metricValue)
+            .put("metricLabel", metricLabel)
+            .put("progressPercent", progressPercent.coerceIn(0, 100))
+            .put("items", itemArray)
+            .toString()
+    }
 
     fun background(): Int = parseColor(backgroundColor, Color.rgb(9, 11, 8))
     fun foreground(): Int = parseColor(textColor, Color.WHITE)
     fun accent(): Int = parseColor(accentColor, Color.rgb(216, 245, 0))
 
     companion object {
+        private val allowedKinds = setOf(
+            "text", "image", "metric", "progress", "list", "actions",
+            "clock", "calendar", "media"
+        )
+
         fun fromJson(raw: String): WidgetDesign? {
             return try {
                 val json = JSONObject(raw)
                 val url = json.optString("url").trim()
-                if (url.isBlank()) null else WidgetDesign(
-                    url = url,
-                    title = json.optString("title", "Your link").ifBlank { "Your link" },
-                    subtitle = json.optString("subtitle", "Tap to open"),
-                    buttonLabel = json.optString("buttonLabel", "OPEN").ifBlank { "OPEN" }.take(18),
-                    imageUri = json.optString("imageUri"),
-                    imageUrl = json.optString("imageUrl"),
-                    backgroundColor = validColor(json.optString("backgroundColor"), "#090B08"),
-                    textColor = validColor(json.optString("textColor"), "#FFFFFF"),
-                    accentColor = validColor(json.optString("accentColor"), "#D8F500"),
-                    sizePreset = json.optString("sizePreset", "compact")
-                )
+                if (url.isBlank()) null else {
+                    val parsedItems = ArrayList<String>()
+                    val array = json.optJSONArray("items") ?: JSONArray()
+                    for (i in 0 until minOf(array.length(), 5)) {
+                        val item = array.optString(i).trim()
+                        if (item.isNotBlank()) parsedItems.add(item.take(70))
+                    }
+                    val rawKind = json.optString("kind", "text").lowercase()
+                    WidgetDesign(
+                        url = url,
+                        title = json.optString("title", "Your widget").ifBlank { "Your widget" }.take(50),
+                        subtitle = json.optString("subtitle", "Tap to open").take(100),
+                        buttonLabel = json.optString("buttonLabel", "OPEN").ifBlank { "OPEN" }.take(18),
+                        imageUri = json.optString("imageUri"),
+                        imageUrl = json.optString("imageUrl"),
+                        backgroundColor = validColor(json.optString("backgroundColor"), "#090B08"),
+                        textColor = validColor(json.optString("textColor"), "#FFFFFF"),
+                        accentColor = validColor(json.optString("accentColor"), "#D8F500"),
+                        sizePreset = json.optString("sizePreset", "responsive"),
+                        kind = if (rawKind in allowedKinds) rawKind else "text",
+                        eyebrow = json.optString("eyebrow").take(36),
+                        metricValue = json.optString("metricValue").take(18),
+                        metricLabel = json.optString("metricLabel").take(50),
+                        progressPercent = json.optInt("progressPercent", 0).coerceIn(0, 100),
+                        items = parsedItems
+                    )
+                }
             } catch (_: Exception) {
                 null
             }
