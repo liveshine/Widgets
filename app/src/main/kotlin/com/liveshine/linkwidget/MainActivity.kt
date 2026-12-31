@@ -820,6 +820,11 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun templateTileBackground(selected: Boolean): GradientDrawable =
+        rounded(if (selected) Color.rgb(30, 34, 29) else C_PANEL, 18).apply {
+            setStroke(dp(1), if (selected) C_LIME else C_STROKE)
+        }
+
     private fun refreshTemplateTiles() {
         templateTiles.forEach { (kind, tile) ->
             val selected = kind == selectedTemplate
