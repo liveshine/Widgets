@@ -56,14 +56,14 @@ class LinkGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        var design = WidgetPreferences.getForWidget(context, appWidgetId)
-        if (design == null) {
-            design = WidgetPreferences.getLatest(context)
-            if (design != null) WidgetPreferences.saveForWidget(context, appWidgetId, design)
+        val savedDesign = WidgetPreferences.getForWidget(context, appWidgetId)
+        val selectedDesign = savedDesign ?: WidgetPreferences.getLatest(context)
+        if (savedDesign == null && selectedDesign != null) {
+            WidgetPreferences.saveForWidget(context, appWidgetId, selectedDesign)
         }
-        val bitmap = design?.let { loadWidgetImage(context, it) }
+        val bitmap = selectedDesign?.let { loadWidgetImage(context, it) }
         provideContent {
-            if (design == null) EmptyWidget() else AdaptiveWidgetContent(design, bitmap)
+            if (selectedDesign == null) EmptyWidget() else AdaptiveWidgetContent(selectedDesign, bitmap)
         }
     }
 
