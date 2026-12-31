@@ -198,7 +198,7 @@ class MainActivity : Activity() {
         refreshTemplateTiles()
 
         sectionTitle(body, "Customize", "SIZE  ·  AI MODEL")
-        val customize = addCard(body, C_BLACK, 22, 16)
+        val customize = addCard(body, C_PANEL, 22, 16)
         fieldLabel(customize, "WIDGET SIZE", light = true)
         sizeSpinner = styledSpinner(
             listOf("Compact  ·  2 × 1", "Square  ·  2 × 2", "Wide  ·  4 × 2")
@@ -208,6 +208,7 @@ class MainActivity : Activity() {
         modelSpinner = Spinner(this).apply {
             adapter = modelAdapter()
             background = rounded(C_DARK_CARD, 13)
+            setPopupBackgroundDrawable(rounded(C_PANEL, 14))
             setPadding(dp(8), dp(3), dp(8), dp(3))
         }
         val savedModel = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -243,7 +244,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(13) })
 
-        val actionCard = addCard(body, C_BLACK, 22, 16)
+        val actionCard = addCard(body, C_PANEL, 22, 16)
         generateButton = makeButton("✦   Generate widget", C_LIME, C_BLACK, 16f) {
             generateDesign()
         }
@@ -315,7 +316,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(47), 1f).apply { marginStart = dp(5) })
         keyCard.addView(buttons)
 
-        val modelCard = addCard(body, C_BLACK, 23, 18)
+        val modelCard = addCard(body, C_PANEL, 23, 18)
         modelCard.addView(text("AI model", 17f, Color.WHITE, true))
         modelCard.addView(text("Gemini free-tier models", 11f, Color.LTGRAY, false).apply {
             setPadding(0, dp(4), 0, dp(9))
@@ -381,7 +382,7 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(13), dp(13), dp(13), dp(13))
-            background = rounded(C_BLACK, 25)
+            background = rounded(C_PANEL, 25)
             isClickable = true
             isFocusable = true
             setOnClickListener { useRecent(design) }
@@ -504,7 +505,7 @@ class MainActivity : Activity() {
                     textSize = 9f
                     gravity = Gravity.CENTER
                     setTextColor(Color.WHITE)
-                    background = rounded(Color.rgb(76, 93, 70), 7)
+                    background = rounded(Color.rgb(57, 61, 57), 7)
                 }
                 preview.addView(art, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(39)
@@ -584,6 +585,9 @@ class MainActivity : Activity() {
             }
             if (tile.childCount > 1 && tile.getChildAt(1) is TextView) {
                 (tile.getChildAt(1) as TextView).setTextColor(Color.WHITE)
+            }
+            if (tile.childCount > 2 && tile.getChildAt(2) is TextView) {
+                (tile.getChildAt(2) as TextView).setTextColor(if (selected) C_LIME else C_MUTED)
             }
         }
     }
