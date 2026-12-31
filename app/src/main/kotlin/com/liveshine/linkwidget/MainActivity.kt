@@ -412,7 +412,6 @@ class MainActivity : Activity() {
     private fun showRecent() {
         captureDraft()
         currentTab = TAB_RECENT
-        updateTabs()
         body.removeAllViews()
         body.addView(text("My Recent", 25f, Color.WHITE, true))
         body.addView(text("YOUR WIDGETS", 10f, C_MUTED, true).apply {
@@ -443,7 +442,6 @@ class MainActivity : Activity() {
     private fun showSettings() {
         captureDraft()
         currentTab = TAB_SETTINGS
-        updateTabs()
         body.removeAllViews()
         body.addView(text("Settings", 25f, Color.WHITE, true))
         body.addView(text("CONNECTION", 10f, C_MUTED, true).apply {
