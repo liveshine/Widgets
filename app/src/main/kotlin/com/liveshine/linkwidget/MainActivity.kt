@@ -46,8 +46,6 @@ class MainActivity : Activity() {
 
     private lateinit var body: LinearLayout
     private lateinit var bodyScroll: ScrollView
-    private lateinit var startTabButton: TextView
-    private lateinit var recentTabButton: TextView
     private lateinit var urlField: EditText
     private lateinit var promptField: EditText
     private lateinit var apiKeyField: EditText
@@ -123,19 +121,6 @@ class MainActivity : Activity() {
         brandRow.addView(keyBadge)
         header.addView(brandRow)
 
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            background = rounded(Color.rgb(31, 34, 31), 36)
-        }
-        startTabButton = tabButton("Start", true) { showStart() }
-        recentTabButton = tabButton("My Recent", false) { showRecent() }
-        tabs.addView(startTabButton, LinearLayout.LayoutParams(0, dp(43), 1f))
-        tabs.addView(recentTabButton, LinearLayout.LayoutParams(0, dp(43), 1f))
-        header.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(51)).apply {
-            topMargin = dp(18)
-        })
         root.addView(header)
 
         bodyScroll = ScrollView(this).apply {
@@ -313,7 +298,6 @@ class MainActivity : Activity() {
     private fun showStart() {
         captureDraft()
         currentTab = TAB_START
-        updateTabs()
         body.removeAllViews()
         templateTiles.clear()
 
@@ -337,24 +321,24 @@ class MainActivity : Activity() {
         promptField = input(createCard, "Study tracker, countdown, image card, quick links…", false, multiline = true)
         promptField.setText(draftPrompt)
 
-        sectionTitle(body, "Templates", "CHOOSE A STYLE")
+        sectionTitle(body, "Widget inspiration", "TAP A SAMPLE TO USE ITS DESIGN")
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val templateRows = listOf(
-            listOf(Triple("auto", "✦", "AI Auto"), Triple("text", "T", "Text")),
-            listOf(Triple("image", "▧", "Image"), Triple("metric", "↗", "Metric")),
-            listOf(Triple("progress", "◔", "Progress"), Triple("list", "☷", "List")),
-            listOf(Triple("actions", "⌘", "Actions"), Triple("clock", "◷", "Clock")),
-            listOf(Triple("calendar", "▦", "Calendar"), Triple("media", "♫", "Music"))
+            listOf(Triple("auto", "✦", "Smart dashboard"), Triple("progress", "◔", "Study tracker")),
+            listOf(Triple("metric", "↗", "Weekly stats"), Triple("image", "▧", "Photo card")),
+            listOf(Triple("list", "☷", "Daily planner"), Triple("actions", "⌘", "Quick launch")),
+            listOf(Triple("clock", "◷", "Digital clock"), Triple("calendar", "▦", "Calendar")),
+            listOf(Triple("media", "♫", "Now playing"), Triple("text", "T", "Quick note"))
         )
         templateRows.forEach { rowItems ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             rowItems.forEach { item ->
                 val tile = templateTile(item.first, item.second, item.third)
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(154), 1f).apply {
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(164), 1f).apply {
                     if (row.childCount == 0) marginEnd = dp(7) else marginStart = dp(7)
                 })
             }
-            grid.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(154)).apply {
+            grid.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(164)).apply {
                 bottomMargin = dp(8)
             })
         }
@@ -605,154 +589,251 @@ class MainActivity : Activity() {
             background = templateTileBackground(kind == selectedTemplate)
             setOnClickListener {
                 selectedTemplate = kind
+                if (::promptField.isInitialized) promptField.setText(inspirationPrompt(kind))
+                if (::sizeSpinner.isInitialized) sizeSpinner.setSelection(recommendedSize(kind))
                 refreshTemplateTiles()
             }
         }
         val preview = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(9), dp(7), dp(9), dp(7))
-            background = rounded(Color.rgb(31, 34, 31), 12)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = rounded(Color.rgb(30, 33, 30), 13)
         }
-        val previewTop = LinearLayout(this).apply {
+        val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        previewTop.addView(text(icon, 11f, C_LIME, true),
+        top.addView(text(icon, 12f, C_LIME, true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        previewTop.addView(text("LIVE PREVIEW", 7f, Color.LTGRAY, true))
-        preview.addView(previewTop)
+        top.addView(text("PREVIEW", 8f, C_MUTED, true))
+        preview.addView(top)
         addTemplateSample(preview, kind)
-        tile.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(92)))
+        tile.addView(preview, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(106)
+        ))
         tile.addView(text(label, 12f, Color.WHITE, true).apply {
-            setPadding(dp(2), dp(5), 0, 0)
+            setPadding(dp(2), dp(6), 0, 0)
+            maxLines = 1
         })
-        val footprint = when (kind) {
-            "image", "media", "calendar", "list" -> "2 × 2"
-            "actions", "progress" -> "4 × 2"
-            else -> "2 × 1"
-        }
-        tile.addView(text(footprint, 9f,
-            if (kind == selectedTemplate) C_LIME else Color.rgb(87, 91, 76), true).apply {
-            setPadding(dp(2), dp(1), 0, 0)
+        tile.addView(text(recommendedFootprint(kind), 9f, C_LIME, true).apply {
+            setPadding(dp(2), dp(2), 0, 0)
+        })
+        tile.addView(text("USE THIS IDEA  ↗", 8f, C_MUTED, true).apply {
+            setPadding(dp(2), dp(3), 0, 0)
         })
         templateTiles[kind] = tile
         return tile
     }
 
+    private fun recommendedSize(kind: String): Int = when (kind) {
+        "image", "media", "calendar", "list", "progress" -> 1
+        "actions" -> 2
+        else -> 0
+    }
+
+    private fun recommendedFootprint(kind: String): String = when (kind) {
+        "image", "media", "calendar", "list", "progress" -> "2 × 2  ·  SQUARE"
+        "actions" -> "4 × 2  ·  WIDE"
+        else -> "2 × 1  ·  COMPACT"
+    }
+
+    private fun inspirationPrompt(kind: String): String = when (kind) {
+        "auto" -> "Design a premium personal dashboard with one clear headline, a useful metric, a progress summary and compact secondary information. Use placeholders for missing data; never invent personal statistics."
+        "progress" -> "Design a polished study tracker with a prominent progress ring or bar, subject label, current milestone and next step. Use placeholder values until I provide my real progress."
+        "metric" -> "Design a high-quality weekly statistics widget with one oversized metric, a small comparison label and a seven-day mini bar chart. Use placeholders rather than invented numbers."
+        "image" -> "Design an image-led widget with a large photo area, refined title overlay and a small caption. Use the image I select and do not invent image URLs."
+        "list" -> "Design a daily planner widget with three task rows, clear completion states, compact separators and a small date heading. Use editable placeholder task names."
+        "actions" -> "Design a wide quick-launch widget with three distinct, well-spaced action tiles and simple icons. Only use destination URLs I explicitly provide."
+        "clock" -> "Design a typography-led digital clock with large device time, weekday and date. The app will provide the actual device time."
+        "calendar" -> "Design a refined calendar widget with an oversized current date, weekday, month and a compact weekly strip. Use the real device date and no invented agenda items."
+        "media" -> "Design a premium music artwork card with square cover art, track title, artist and a subtle progress motif. This widget opens its source and must not claim to control playback."
+        else -> "Design a beautiful quick-note widget with a strong title, concise two-line note, subtle divider and one primary open action. Use placeholder text I can edit."
+    }
+
     private fun addTemplateSample(preview: LinearLayout, kind: String) {
-        fun sampleLine(label: String, width: Int, color: Int = Color.WHITE) {
-            val line = TextView(this).apply {
-                text = label
-                textSize = 8f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(color)
-                maxLines = 1
+        fun line(value: String, size: Float = 9f, color: Int = Color.WHITE, bold: Boolean = false) {
+            preview.addView(text(value, size, color, bold).apply { maxLines = 1 },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(2) })
+        }
+        fun bar(percent: Int) {
+            val track = android.widget.FrameLayout(this).apply {
+                background = rounded(Color.rgb(70, 75, 68), 8)
+                val fill = View(this@MainActivity).apply { background = rounded(C_LIME, 8) }
+                addView(fill, android.widget.FrameLayout.LayoutParams(
+                    dp((160 * percent / 100).coerceAtLeast(8)), dp(6)
+                ))
             }
-            preview.addView(line, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(2) })
+            preview.addView(track, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
+            ).apply { topMargin = dp(5) })
+        }
+        fun pills(labels: List<String>) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            labels.forEachIndexed { i, value ->
+                row.addView(TextView(this).apply {
+                    text = value
+                    textSize = 7f
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                    setTextColor(C_BLACK)
+                    background = rounded(C_LIME, 7)
+                    setPadding(dp(5), dp(4), dp(5), dp(4))
+                }, LinearLayout.LayoutParams(0, dp(21), 1f).apply {
+                    if (i != labels.lastIndex) marginEnd = dp(4)
+                })
+            }
+            preview.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(21)
+            ).apply { topMargin = dp(6) })
         }
         when (kind) {
             "auto" -> {
-                sampleLine("TODAY'S FOCUS", 100, C_LIME)
-                sampleLine("Study smarter", 100)
-                sampleLine("3 tasks  ·  2h 40m", 100, Color.LTGRAY)
+                line("TODAY AT A GLANCE", 8f, C_LIME, true)
+                line("Your personal dashboard", 14f, Color.WHITE, true)
+                val metrics = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                listOf("FOCUS  --", "TASKS  --").forEach {
+                    metrics.addView(text(it, 8f, C_MUTED, true),
+                        LinearLayout.LayoutParams(0, dp(18), 1f))
+                }
+                preview.addView(metrics)
+                bar(62)
             }
             "text" -> {
-                sampleLine("QUICK NOTE", 100, C_LIME)
-                sampleLine("Remember this", 100)
-                sampleLine("Tap to open note", 100, Color.LTGRAY)
+                line("PINNED NOTE", 8f, C_LIME, true)
+                line("One thought to", 15f, Color.WHITE, true)
+                line("remember today", 15f, Color.WHITE, true)
+                line("Tap to open your note  ↗", 8f, C_MUTED)
             }
             "image" -> {
-                val art = TextView(this).apply {
-                    text = "▧   IMAGE"
-                    textSize = 9f
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(TextView(this).apply {
+                    text = "✦"
+                    textSize = 25f
                     gravity = Gravity.CENTER
                     setTextColor(Color.WHITE)
-                    background = rounded(Color.rgb(57, 61, 57), 7)
+                    background = rounded(Color.rgb(78, 91, 77), 10)
+                }, LinearLayout.LayoutParams(dp(51), dp(59)))
+                val copy = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(8), 0, 0, 0)
                 }
-                preview.addView(art, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(39)
-                ).apply { topMargin = dp(3) })
+                copy.addView(text("A quiet moment", 10f, Color.WHITE, true))
+                copy.addView(text("Photo caption", 8f, C_MUTED, false))
+                row.addView(copy)
+                preview.addView(row, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(61)
+                ).apply { topMargin = dp(4) })
             }
             "metric" -> {
-                sampleLine("WEEKLY DISTANCE", 100, Color.LTGRAY)
-                sampleLine("24.8 km", 100, C_LIME)
-                sampleLine("+12% this week", 100, Color.WHITE)
+                line("WEEKLY DISTANCE", 8f, C_MUTED, true)
+                line("24.8 km", 24f, C_LIME, true)
+                val bars = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.BOTTOM
+                }
+                listOf(13, 22, 16, 31, 25, 38, 29).forEachIndexed { i, h ->
+                    bars.addView(View(this).apply {
+                        background = rounded(if (i == 6) C_LIME else Color.rgb(89, 105, 82), 4)
+                    }, LinearLayout.LayoutParams(0, dp(h), 1f).apply { marginEnd = dp(4) })
+                }
+                preview.addView(bars, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(39)
+                ))
             }
             "progress" -> {
-                sampleLine("CSIR NET PREP", 100, Color.WHITE)
-                sampleLine("68% complete", 100, C_LIME)
-                val track = View(this).apply { background = rounded(Color.rgb(83, 88, 80), 6) }
-                val bar = View(this).apply { background = rounded(C_LIME, 6) }
-                val progress = android.widget.FrameLayout(this).apply {
-                    addView(track, android.widget.FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(7)
-                    ))
-                    addView(bar, android.widget.FrameLayout.LayoutParams(dp(83), dp(7)))
+                line("CSIR-NET  ·  STUDY PLAN", 8f, C_MUTED, true)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                 }
-                preview.addView(progress, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(7)
-                ).apply { topMargin = dp(5) })
+                row.addView(text("68%", 24f, C_LIME, true),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(text("SYLLABUS", 8f, Color.WHITE, true))
+                preview.addView(row)
+                bar(68)
+                line("Real Analysis  ·  In progress", 8f, C_MUTED)
             }
             "list" -> {
-                sampleLine("TODAY'S TASKS", 100, C_LIME)
-                sampleLine("✓  Real Analysis", 100)
-                sampleLine("○  Linear Algebra", 100)
+                line("TODAY'S PLAN", 8f, C_LIME, true)
+                listOf("✓  Real Analysis", "○  Linear Algebra", "○  PYQ practice").forEachIndexed { i, value ->
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(3), 0, dp(2))
+                    }
+                    row.addView(text(value, 9f, if (i == 0) C_LIME else Color.WHITE, true))
+                    preview.addView(row)
+                }
             }
             "actions" -> {
-                sampleLine("QUICK ACTIONS", 100, C_LIME)
-                val pills = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                listOf("OPEN", "CALL").forEach { value ->
-                    pills.addView(TextView(this).apply {
-                        text = value
-                        textSize = 7f
-                        typeface = Typeface.DEFAULT_BOLD
-                        gravity = Gravity.CENTER
-                        setTextColor(C_BLACK)
-                        background = rounded(C_LIME, 6)
-                        setPadding(dp(5), dp(3), dp(5), dp(3))
-                    }, LinearLayout.LayoutParams(0, dp(20), 1f).apply { marginEnd = dp(4) })
-                }
-                preview.addView(pills, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(20)
-                ).apply { topMargin = dp(6) })
+                line("YOUR SHORTCUTS", 8f, C_MUTED, true)
+                pills(listOf("OPEN", "MUSIC", "NOTES"))
+                line("Three quick destinations", 8f, Color.WHITE)
             }
             "clock" -> {
-                sampleLine("09:41", 100, C_LIME)
-                sampleLine("Wednesday · 31 Dec", 100, Color.WHITE)
+                line("LOCAL TIME", 8f, C_MUTED, true)
+                line("09:41", 30f, C_LIME, true)
+                line("WEDNESDAY  ·  31 DEC", 8f, Color.WHITE, true)
             }
             "calendar" -> {
-                sampleLine("DECEMBER", 100, C_LIME)
-                sampleLine("31   WEDNESDAY", 100)
-                sampleLine("Next: Study session", 100, Color.LTGRAY)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(text("31", 31f, C_LIME, true),
+                    LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT))
+                val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                labels.addView(text("WEDNESDAY", 9f, Color.WHITE, true))
+                labels.addView(text("DECEMBER  ·  TODAY", 8f, C_MUTED, true))
+                row.addView(labels)
+                preview.addView(row)
+                pills(listOf("29", "30", "31", "01"))
             }
             "media" -> {
-                sampleLine("♫  NOW PLAYING", 100, C_LIME)
-                sampleLine("Midnight City", 100)
-                sampleLine("M83  ·  ━━━●━━", 100, Color.LTGRAY)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(TextView(this).apply {
+                    text = "♫"
+                    textSize = 25f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.WHITE)
+                    background = rounded(Color.rgb(73, 91, 83), 10)
+                }, LinearLayout.LayoutParams(dp(51), dp(60)))
+                val labels = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(8), 0, 0, 0)
+                }
+                labels.addView(text("Midnight City", 10f, Color.WHITE, true))
+                labels.addView(text("M83  ·  ALBUM", 8f, C_MUTED, true))
+                labels.addView(text("◀   ▶   ●", 9f, C_LIME, true))
+                row.addView(labels)
+                preview.addView(row, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(62)
+                ).apply { topMargin = dp(4) })
             }
         }
     }
-
-    private fun templateTileBackground(selected: Boolean): GradientDrawable =
-        rounded(if (selected) Color.rgb(30, 34, 29) else C_PANEL, 18).apply {
-            setStroke(dp(1), if (selected) C_LIME else C_STROKE)
-        }
 
     private fun refreshTemplateTiles() {
         templateTiles.forEach { (kind, tile) ->
             val selected = kind == selectedTemplate
             tile.background = templateTileBackground(selected)
-            if (tile.childCount > 0 && tile.getChildAt(0) is TextView) {
-                (tile.getChildAt(0) as TextView).setTextColor(C_LIME)
-            }
             if (tile.childCount > 1 && tile.getChildAt(1) is TextView) {
                 (tile.getChildAt(1) as TextView).setTextColor(Color.WHITE)
             }
             if (tile.childCount > 2 && tile.getChildAt(2) is TextView) {
-                (tile.getChildAt(2) as TextView).setTextColor(if (selected) C_LIME else C_MUTED)
+                (tile.getChildAt(2) as TextView).setTextColor(C_LIME)
+            }
+            if (tile.childCount > 3 && tile.getChildAt(3) is TextView) {
+                (tile.getChildAt(3) as TextView).setTextColor(if (selected) Color.WHITE else C_MUTED)
             }
         }
     }
@@ -854,28 +935,6 @@ class MainActivity : Activity() {
         background = rounded(C_DARK_CARD, 13)
         setPopupBackgroundDrawable(rounded(C_PANEL, 14))
         setPadding(dp(8), dp(3), dp(8), dp(3))
-    }
-
-    private fun tabButton(label: String, selected: Boolean, action: () -> Unit): TextView =
-        TextView(this).apply {
-            text = label
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(if (selected) C_BLACK else Color.WHITE)
-            background = rounded(if (selected) Color.rgb(218, 239, 225) else Color.TRANSPARENT, 32)
-            setOnClickListener { action() }
-        }
-
-    private fun updateTabs() {
-        startTabButton.setTextColor(if (currentTab == TAB_START) C_BLACK else Color.WHITE)
-        startTabButton.background = rounded(
-            if (currentTab == TAB_START) C_LIME else Color.TRANSPARENT, 32
-        )
-        recentTabButton.setTextColor(if (currentTab == TAB_RECENT) C_BLACK else Color.WHITE)
-        recentTabButton.background = rounded(
-            if (currentTab == TAB_RECENT) C_LIME else Color.TRANSPARENT, 32
-        )
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean): TextView =
