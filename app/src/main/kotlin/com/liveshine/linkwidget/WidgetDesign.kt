@@ -149,12 +149,39 @@ object WidgetPreferences {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    private const val RECENT = "recent_designs"
+
     fun saveLatest(context: Context, design: WidgetDesign) {
-        prefs(context).edit().putString(LATEST, design.toJson()).apply()
+        val recent = getRecent(context)
+            .filterNot { it.url == design.url && it.title.equals(design.title, ignoreCase = true) }
+            .toMutableList()
+        recent.add(0, design)
+        val recentJson = JSONArray().apply {
+            recent.take(20).forEach { put(it.toJson()) }
+        }
+        prefs(context).edit()
+            .putString(LATEST, design.toJson())
+            .putString(RECENT, recentJson.toString())
+            .apply()
     }
 
     fun getLatest(context: Context): WidgetDesign? =
         prefs(context).getString(LATEST, null)?.let { WidgetDesign.fromJson(it) }
+
+    fun getRecent(context: Context): List<WidgetDesign> {
+        val raw = prefs(context).getString(RECENT, null)
+            ?: return listOfNotNull(getLatest(context))
+        return try {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    WidgetDesign.fromJson(array.optString(i))?.let { add(it) }
+                }
+            }
+        } catch (_: Exception) {
+            listOfNotNull(getLatest(context))
+        }
+    }
 
     fun saveForWidget(context: Context, widgetId: Int, design: WidgetDesign) {
         prefs(context).edit().putString("widget_$widgetId", design.toJson()).apply()
