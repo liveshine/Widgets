@@ -712,7 +712,7 @@ class MainActivity : Activity() {
                         LinkMetadata(url, fallback, "", "")
                     }
                 } else {
-                    LinkMetadata(standaloneUrl, instruction.take(50).ifBlank { "My Widget" }, "", "")
+                    LinkMetadata("", instruction.take(50).ifBlank { "My Widget" }, "", "")
                 }
 
                 val design = GeminiClient.generate(
