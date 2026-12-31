@@ -8,7 +8,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 
 object GeminiClient {
-    const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
+    const val DEFAULT_MODEL = "gemini-3.8-flash"
     private const val MAX_SERVER_ATTEMPTS = 3
     private val RETRYABLE_CODES = setOf(429, 500, 502, 503, 504)
     private val supportedKinds = setOf("text", "image", "metric", "progress", "list", "actions", "clock", "calendar", "media")
