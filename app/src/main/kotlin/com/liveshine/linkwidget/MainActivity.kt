@@ -70,9 +70,9 @@ class MainActivity : Activity() {
     private val templateTiles = LinkedHashMap<String, LinearLayout>()
 
     private val models = listOf(
-        ModelOption("Gemini 3.8 Flash · Recommended", "gemini-3.8-flash"),
-        ModelOption("Gemini Helium · Latest", "gemini-helium"),
-        ModelOption("Gemini 3.5 Flash-Lite · Fast", "gemini-3.5-flash-lite")
+        ModelOption("Gemini 3.5 Flash-Lite · Fast · Recommended", "gemini-3.5-flash-lite"),
+        ModelOption("Gemini 3.8 Flash · Advanced", "gemini-3.8-flash"),
+        ModelOption("Gemini 4 Hydrogen · Latest", "gemini-4-hydrogen")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
