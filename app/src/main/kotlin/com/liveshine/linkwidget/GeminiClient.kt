@@ -8,8 +8,8 @@ import java.net.SocketTimeoutException
 import java.net.URL
 
 object GeminiClient {
-    const val DEFAULT_MODEL = "gemini-3.8-flash"
-    private const val MAX_SERVER_ATTEMPTS = 3
+    const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
+    private const val MAX_SERVER_ATTEMPTS = 4
     private val RETRYABLE_CODES = setOf(429, 500, 502, 503, 504)
     private val supportedKinds = setOf("text", "image", "metric", "progress", "list", "actions", "clock", "calendar", "media")
 
@@ -107,8 +107,8 @@ Return exactly this JSON structure:
             val connection = endpoint.openConnection() as HttpURLConnection
             try {
                 connection.requestMethod = "POST"
-                connection.connectTimeout = 15_000
-                connection.readTimeout = 45_000
+                connection.connectTimeout = 30_000
+                connection.readTimeout = 120_000
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 connection.setRequestProperty("Accept", "application/json")
@@ -131,9 +131,9 @@ Return exactly this JSON structure:
 
                     if (code in RETRYABLE_CODES && serverAttempts < MAX_SERVER_ATTEMPTS - 1) {
                         val retryAfter = connection.getHeaderField("Retry-After")?.toLongOrNull()?.coerceIn(1L, 5L)
-                        val delayMs = retryAfter?.times(1000L) ?: (1_200L shl serverAttempts)
+                        val delayMs = retryAfter?.times(1000L) ?: (2_000L shl serverAttempts)
                         serverAttempts++
-                        onRetry("Gemini is temporarily busy (HTTP $code). Retrying $serverAttempts/2…")
+                        onRetry("Gemini is temporarily busy (HTTP $code). Retrying $serverAttempts/3…")
                         Thread.sleep(delayMs)
                         continue
                     }
@@ -153,13 +153,13 @@ Return exactly this JSON structure:
             } catch (error: SocketTimeoutException) {
                 lastFailure = error
                 timeoutAttempts++
-                if (timeoutAttempts >= 2) {
+                if (timeoutAttempts >= 3) {
                     throw IllegalStateException(
-                        "Gemini did not respond within 45 seconds, even after one retry. This may be temporary provider load or a slow connection.",
+                        "Gemini did not finish within 120 seconds after 2 retries. Try Gemini 3.5 Flash-Lite or check your connection/API quota.",
                         error
                     )
                 }
-                onRetry("Gemini took too long to respond. Retrying once…")
+                onRetry("Gemini is taking longer than usual. Retrying ${timeoutAttempts}/2…")
                 Thread.sleep(1_000L)
             } catch (error: IOException) {
                 lastFailure = error
