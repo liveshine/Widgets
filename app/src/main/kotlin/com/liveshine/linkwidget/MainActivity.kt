@@ -351,14 +351,15 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setBackgroundColor(C_BLACK)
         }
-        val nav = LinearLayout(this).apply {
+        fun navGroup(): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             background = rounded(Color.rgb(31, 33, 31), 40)
-            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setPadding(dp(5), dp(4), dp(5), dp(4))
         }
-        nav.addView(navItem("⌂", "Start") { showStart() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        nav.addView(navItem("▦", "Types") { showStart(); bodyScroll.post { bodyScroll.smoothScrollTo(0, dp(360)) } },
+        val left = navGroup()
+        left.addView(navItem("⌂", "Start") { showStart() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        left.addView(navItem("▦", "Types") { showStart(); bodyScroll.post { bodyScroll.smoothScrollTo(0, dp(360)) } },
             LinearLayout.LayoutParams(0, dp(52), 1f))
         val plus = TextView(this).apply {
             text = "+"
@@ -368,17 +369,15 @@ class MainActivity : Activity() {
             background = rounded(Color.WHITE, 50)
             setOnClickListener { showStart(); bodyScroll.post { bodyScroll.smoothScrollTo(0, 0) } }
         }
-        wrap.addView(nav, LinearLayout.LayoutParams(0, dp(60), 1f))
+        val right = navGroup()
+        right.addView(navItem("◷", "Recent") { showRecent() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        right.addView(navItem("⚙", "Settings") { showSettings() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        wrap.addView(left, LinearLayout.LayoutParams(0, dp(60), 1f))
         wrap.addView(plus, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
             marginStart = dp(7); marginEnd = dp(7)
         })
-        nav.addView(navItem("◷", "Recent") { showRecent() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        nav.addView(navItem("⚙", "Settings") { showSettings() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        return wrap.apply {
-            // Keep the center create control visually floating between nav groups.
-            removeView(nav)
-            addView(nav, 0, LinearLayout.LayoutParams(0, dp(60), 1f))
-        }
+        wrap.addView(right, LinearLayout.LayoutParams(0, dp(60), 1f))
+        return wrap
     }
 
     private fun navItem(icon: String, label: String, action: () -> Unit): View {
