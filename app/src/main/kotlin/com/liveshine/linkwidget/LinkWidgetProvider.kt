@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import android.util.TypedValue
 import android.widget.RemoteViews
@@ -57,11 +58,9 @@ class LinkWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_title, design.title)
             views.setTextViewText(R.id.widget_subtitle, design.subtitle)
             views.setTextViewText(R.id.widget_cta, design.buttonLabel.uppercase())
-            views.setInt(R.id.widget_root, "setBackgroundColor", design.background())
             views.setTextColor(R.id.widget_title, design.foreground())
-            views.setTextColor(R.id.widget_subtitle, design.foreground())
-            views.setTextColor(R.id.widget_cta, design.background())
-            views.setInt(R.id.widget_cta, "setBackgroundColor", design.accent())
+            views.setTextColor(R.id.widget_subtitle, Color.rgb(205, 211, 195))
+            views.setTextColor(R.id.widget_cta, Color.rgb(8, 10, 8))
 
             val titleSize = when (design.sizePreset) {
                 "wide" -> 17f
