@@ -13,6 +13,8 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -34,6 +36,13 @@ private data class ModelOption(val label: String, val id: String) {
 
 class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
+    private val updatePollHandler = Handler(Looper.getMainLooper())
+    private val updatePollTask = object : Runnable {
+        override fun run() {
+            checkForUpdates()
+            updatePollHandler.postDelayed(this, UPDATE_POLL_INTERVAL_MS)
+        }
+    }
 
     private lateinit var body: LinearLayout
     private lateinit var bodyScroll: ScrollView
@@ -160,7 +169,13 @@ class MainActivity : Activity() {
             pendingUpdateInstallId = null
             openDownloadedUpdate(pendingInstall)
         }
-        checkForUpdates()
+        updatePollHandler.removeCallbacks(updatePollTask)
+        updatePollHandler.post(updatePollTask)
+    }
+
+    override fun onPause() {
+        updatePollHandler.removeCallbacks(updatePollTask)
+        super.onPause()
     }
 
     private fun checkForUpdates() {
@@ -1080,6 +1095,7 @@ class MainActivity : Activity() {
         private const val TAB_SETTINGS = 2
         private const val PREFS = "widget_studio_settings"
         private const val KEY_MODEL = "selected_model"
+        private const val UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000L
 
         private val C_BLACK = Color.rgb(8, 9, 8)
         private val C_DARK_CARD = Color.rgb(34, 37, 33)
