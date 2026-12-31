@@ -62,7 +62,7 @@ Visual quality:
 - Prefer colors that complement the user's request, not a forced palette.
 - Return #RRGGBB colors only.
 - Use the image URL supplied above or empty string. Never make up image URLs.
-- The widget tap destination stays the source URL.
+- The widget tap destination stays the source URL. If the source URL is blank, design a standalone widget with no external link or actions; tapping its card returns to the app.
 - Do not invent live data, dates, events, weather, battery status or statistics.
 - Clock widgets must not contain fake time; the app renders current device time.
 - For calendar/list items, only use facts the user supplied; otherwise return an empty items array.
@@ -214,7 +214,7 @@ Return exactly this JSON structure:
         val kind = if (requestedKind == "auto") rawKind.takeIf { it in supportedKinds } ?: "text" else requestedKind
 
         val allowedUrls = LinkedHashSet<String>()
-        allowedUrls.add(metadata.url)
+        if (metadata.url.isNotBlank()) allowedUrls.add(metadata.url)
         Regex("""https?://[^\s<>"']+""").findAll(instruction).forEach {
             allowedUrls.add(it.value.trimEnd('.', ',', ';', ')', ']'))
         }
