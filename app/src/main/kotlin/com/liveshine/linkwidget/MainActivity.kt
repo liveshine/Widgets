@@ -125,15 +125,12 @@ class MainActivity : Activity() {
         bodyScroll = ScrollView(this).apply {
             clipToPadding = false
             isFillViewport = true
-            setBackgroundColor(C_LIME)
+            setBackgroundColor(C_BLACK)
         }
         body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(17), dp(16), dp(22))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(255, 226, 0), Color.rgb(211, 241, 0), Color.rgb(161, 224, 42))
-            )
+            setBackgroundColor(C_BLACK)
         }
         bodyScroll.addView(body)
         root.addView(bodyScroll, LinearLayout.LayoutParams(
@@ -160,17 +157,17 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        heading.addView(text("Create a widget", 25f, C_BLACK, true),
+        heading.addView(text("Create a widget", 25f, Color.WHITE, true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         heading.addView(text("✦ AI", 12f, C_BLACK, true))
         body.addView(heading)
-        body.addView(text("START", 10f, Color.rgb(77, 82, 36), true).apply {
+        body.addView(text("START", 10f, C_MUTED, true).apply {
             setPadding(dp(2), dp(5), 0, dp(9))
         })
 
-        val createCard = addCard(body, Color.WHITE, 23, 17)
+        val createCard = addCard(body, C_PANEL, 23, 17)
         fieldLabel(createCard, "LINK")
-        urlField = input(createCard, "Paste a URL or leave blank for a standalone widget", true)
+        urlField = input(createCard, "Paste a URL or leave blank for a standalone widget", false)
         urlField.setText(draftUrl)
         fieldLabel(createCard, "WIDGET IDEA")
         promptField = input(createCard, "Study tracker, countdown, image card, quick links…", false, multiline = true)
@@ -267,15 +264,15 @@ class MainActivity : Activity() {
         currentTab = TAB_RECENT
         updateTabs()
         body.removeAllViews()
-        body.addView(text("My Recent", 25f, C_BLACK, true))
-        body.addView(text("YOUR WIDGETS", 10f, Color.rgb(77, 82, 36), true).apply {
+        body.addView(text("My Recent", 25f, Color.WHITE, true))
+        body.addView(text("YOUR WIDGETS", 10f, C_MUTED, true).apply {
             setPadding(dp(2), dp(5), 0, dp(13))
         })
         val recent = WidgetPreferences.getRecent(this)
         if (recent.isEmpty()) {
-            val empty = addCard(body, Color.WHITE, 23, 20)
-            empty.addView(text("No widgets yet", 18f, C_BLACK, true))
-            empty.addView(text("Your created widgets will appear here.", 12f, Color.DKGRAY, false))
+            val empty = addCard(body, C_PANEL, 23, 20)
+            empty.addView(text("No widgets yet", 18f, Color.WHITE, true))
+            empty.addView(text("Your created widgets will appear here.", 12f, C_MUTED, false))
             return
         }
         recent.chunked(2).forEach { rowItems ->
@@ -298,23 +295,23 @@ class MainActivity : Activity() {
         currentTab = TAB_SETTINGS
         updateTabs()
         body.removeAllViews()
-        body.addView(text("Settings", 25f, C_BLACK, true))
-        body.addView(text("CONNECTION", 10f, Color.rgb(77, 82, 36), true).apply {
+        body.addView(text("Settings", 25f, Color.WHITE, true))
+        body.addView(text("CONNECTION", 10f, C_MUTED, true).apply {
             setPadding(dp(2), dp(5), 0, dp(13))
         })
-        val keyCard = addCard(body, Color.WHITE, 23, 18)
-        keyCard.addView(text("Gemini API key", 17f, C_BLACK, true))
+        val keyCard = addCard(body, C_PANEL, 23, 18)
+        keyCard.addView(text("Gemini API key", 17f, Color.WHITE, true))
         fieldLabel(keyCard, "API KEY")
-        apiKeyField = input(keyCard, "Paste your Google AI Studio key", true, password = true)
+        apiKeyField = input(keyCard, "Paste your Google AI Studio key", false, password = true)
         apiKeyField.setSaveEnabled(false)
         apiKeyStatus = text(if (ApiKeyVault.hasSavedKey(this)) "●  Saved on this phone" else "○  No saved key",
-            11f, Color.rgb(50, 110, 23), true).apply { setPadding(0, dp(8), 0, dp(8)) }
+            11f, C_LIME, true).apply { setPadding(0, dp(8), 0, dp(8)) }
         keyCard.addView(apiKeyStatus)
 
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         buttons.addView(makeButton("Save key", C_LIME, C_BLACK, 13f) { saveApiKey() },
             LinearLayout.LayoutParams(0, dp(47), 1f).apply { marginEnd = dp(5) })
-        buttons.addView(makeButton("Forget", Color.rgb(238, 240, 232), C_BLACK, 13f) { forgetApiKey() },
+        buttons.addView(makeButton("Forget", C_DARK_CARD, Color.WHITE, 13f) { forgetApiKey() },
             LinearLayout.LayoutParams(0, dp(47), 1f).apply { marginStart = dp(5) })
         keyCard.addView(buttons)
 
@@ -326,6 +323,8 @@ class MainActivity : Activity() {
         val settingsModelSpinner = Spinner(this).apply {
             adapter = modelAdapter()
             background = rounded(C_DARK_CARD, 13)
+            setPopupBackgroundDrawable(rounded(C_PANEL, 14))
+            setPadding(dp(8), dp(3), dp(8), dp(3))
         }
         val savedModel = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getString(KEY_MODEL, GeminiClient.DEFAULT_MODEL)
@@ -343,35 +342,25 @@ class MainActivity : Activity() {
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
             setBackgroundColor(C_BLACK)
+            background = rounded(C_BLACK, 0)
         }
-        fun navGroup(): LinearLayout = LinearLayout(this).apply {
+        val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = rounded(Color.rgb(31, 33, 31), 40)
-            setPadding(dp(5), dp(4), dp(5), dp(4))
+            background = rounded(C_PANEL, 32)
+            setPadding(dp(6), dp(4), dp(6), dp(4))
         }
-        val left = navGroup()
-        left.addView(navItem("⌂", "Start") { showStart() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        left.addView(navItem("▦", "Types") { showStart(); bodyScroll.post { bodyScroll.smoothScrollTo(0, dp(360)) } },
+        bar.addView(navItem("⌂", "Start") { showStart() },
             LinearLayout.LayoutParams(0, dp(52), 1f))
-        val plus = TextView(this).apply {
-            text = "+"
-            textSize = 31f
-            gravity = Gravity.CENTER
-            setTextColor(C_BLACK)
-            background = rounded(Color.WHITE, 50)
-            setOnClickListener { showStart(); bodyScroll.post { bodyScroll.smoothScrollTo(0, 0) } }
-        }
-        val right = navGroup()
-        right.addView(navItem("◷", "Recent") { showRecent() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        right.addView(navItem("⚙", "Settings") { showSettings() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        wrap.addView(left, LinearLayout.LayoutParams(0, dp(60), 1f))
-        wrap.addView(plus, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
-            marginStart = dp(7); marginEnd = dp(7)
-        })
-        wrap.addView(right, LinearLayout.LayoutParams(0, dp(60), 1f))
+        bar.addView(navItem("▦", "Recent") { showRecent() },
+            LinearLayout.LayoutParams(0, dp(52), 1f))
+        bar.addView(navItem("⚙", "Settings") { showSettings() },
+            LinearLayout.LayoutParams(0, dp(52), 1f))
+        wrap.addView(bar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(60)
+        ))
         return wrap
     }
 
@@ -447,7 +436,7 @@ class MainActivity : Activity() {
             setPadding(dp(9), dp(9), dp(9), dp(8))
             isClickable = true
             isFocusable = true
-            background = rounded(if (kind == selectedTemplate) C_BLACK else Color.rgb(249, 250, 243), 18)
+            background = templateTileBackground(kind == selectedTemplate)
             setOnClickListener {
                 selectedTemplate = kind
                 refreshTemplateTiles()
@@ -469,7 +458,7 @@ class MainActivity : Activity() {
         preview.addView(previewTop)
         addTemplateSample(preview, kind)
         tile.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(92)))
-        tile.addView(text(label, 12f, if (kind == selectedTemplate) Color.WHITE else C_BLACK, true).apply {
+        tile.addView(text(label, 12f, Color.WHITE, true).apply {
             setPadding(dp(2), dp(5), 0, 0)
         })
         val footprint = when (kind) {
@@ -581,15 +570,20 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun templateTileBackground(selected: Boolean): GradientDrawable =
+        rounded(if (selected) Color.rgb(30, 34, 29) else C_PANEL, 18).apply {
+            setStroke(dp(1), if (selected) C_LIME else C_STROKE)
+        }
+
     private fun refreshTemplateTiles() {
         templateTiles.forEach { (kind, tile) ->
             val selected = kind == selectedTemplate
-            tile.background = rounded(if (selected) C_BLACK else Color.rgb(249, 250, 243), 18)
+            tile.background = templateTileBackground(selected)
             if (tile.childCount > 0 && tile.getChildAt(0) is TextView) {
-                (tile.getChildAt(0) as TextView).setTextColor(if (selected) C_LIME else C_BLACK)
+                (tile.getChildAt(0) as TextView).setTextColor(C_LIME)
             }
             if (tile.childCount > 1 && tile.getChildAt(1) is TextView) {
-                (tile.getChildAt(1) as TextView).setTextColor(if (selected) Color.WHITE else C_BLACK)
+                (tile.getChildAt(1) as TextView).setTextColor(Color.WHITE)
             }
         }
     }
@@ -599,8 +593,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(2), dp(14), 0, dp(10))
         }
-        block.addView(text(eyebrow, 9f, Color.rgb(77, 82, 36), true))
-        block.addView(text(title, 21f, C_BLACK, true))
+        block.addView(text(eyebrow, 9f, C_MUTED, true))
+        block.addView(text(title, 21f, Color.WHITE, true))
         parent.addView(block)
     }
 
@@ -615,7 +609,7 @@ class MainActivity : Activity() {
     }
 
     private fun fieldLabel(parent: LinearLayout, label: String, light: Boolean = false) {
-        parent.addView(text(label, 9f, if (light) Color.LTGRAY else Color.rgb(91, 96, 76), true).apply {
+        parent.addView(text(label, 9f, if (light) Color.LTGRAY else C_MUTED, true).apply {
             setPadding(dp(1), dp(8), 0, dp(5))
         })
     }
@@ -630,10 +624,10 @@ class MainActivity : Activity() {
         val field = EditText(this).apply {
             this.hint = hint
             textSize = 14f
-            setTextColor(if (light) C_BLACK else Color.WHITE)
-            setHintTextColor(if (light) Color.rgb(135, 140, 121) else Color.LTGRAY)
+            setTextColor(Color.WHITE)
+            setHintTextColor(C_MUTED)
             setPadding(dp(13), dp(11), dp(13), dp(11))
-            background = rounded(if (light) Color.rgb(244, 246, 238) else C_DARK_CARD, 14)
+            background = rounded(C_DARK_CARD, 14)
             if (multiline) {
                 minLines = 2
                 maxLines = 4
@@ -659,13 +653,15 @@ class MainActivity : Activity() {
                 (super.getView(position, convertView, parent) as TextView).apply {
                     setTextColor(Color.WHITE)
                     textSize = 13f
+                    setPadding(dp(10), dp(3), dp(10), dp(3))
                 }
 
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
                 (super.getDropDownView(position, convertView, parent) as TextView).apply {
-                    setTextColor(C_BLACK)
-                    setBackgroundColor(Color.WHITE)
-                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                    setTextColor(Color.WHITE)
+                    setBackgroundColor(C_PANEL)
+                    textSize = 13f
+                    setPadding(dp(14), dp(13), dp(14), dp(13))
                 }
         }.apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
 
@@ -675,16 +671,19 @@ class MainActivity : Activity() {
                 (super.getView(position, convertView, parent) as TextView).apply {
                     setTextColor(Color.WHITE)
                     textSize = 13f
+                    setPadding(dp(10), dp(3), dp(10), dp(3))
                 }
 
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
                 (super.getDropDownView(position, convertView, parent) as TextView).apply {
-                    setTextColor(C_BLACK)
-                    setBackgroundColor(Color.WHITE)
-                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                    setTextColor(Color.WHITE)
+                    setBackgroundColor(C_PANEL)
+                    textSize = 13f
+                    setPadding(dp(14), dp(13), dp(14), dp(13))
                 }
         }.apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         background = rounded(C_DARK_CARD, 13)
+        setPopupBackgroundDrawable(rounded(C_PANEL, 14))
         setPadding(dp(8), dp(3), dp(8), dp(3))
     }
 
@@ -702,11 +701,11 @@ class MainActivity : Activity() {
     private fun updateTabs() {
         startTabButton.setTextColor(if (currentTab == TAB_START) C_BLACK else Color.WHITE)
         startTabButton.background = rounded(
-            if (currentTab == TAB_START) Color.rgb(218, 239, 225) else Color.TRANSPARENT, 32
+            if (currentTab == TAB_START) C_LIME else Color.TRANSPARENT, 32
         )
         recentTabButton.setTextColor(if (currentTab == TAB_RECENT) C_BLACK else Color.WHITE)
         recentTabButton.background = rounded(
-            if (currentTab == TAB_RECENT) Color.rgb(218, 239, 225) else Color.TRANSPARENT, 32
+            if (currentTab == TAB_RECENT) C_LIME else Color.TRANSPARENT, 32
         )
     }
 
@@ -930,6 +929,8 @@ class MainActivity : Activity() {
 
         private val C_BLACK = Color.rgb(8, 9, 8)
         private val C_DARK_CARD = Color.rgb(34, 37, 33)
+        private val C_PANEL = Color.rgb(20, 22, 20)
+        private val C_STROKE = Color.rgb(57, 61, 54)
         private val C_MUTED = Color.rgb(183, 191, 171)
         private val C_LIME = Color.rgb(216, 244, 0)
     }
