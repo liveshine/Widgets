@@ -176,7 +176,7 @@ class MainActivity : Activity() {
                 maxLines = 5
                 gravity = android.view.Gravity.TOP
             } else {
-                singleLine = true
+                setSingleLine(true)
             }
             if (password) {
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or
