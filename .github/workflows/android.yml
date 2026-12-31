@@ -10,12 +10,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build and publish Widget Studio
     runs-on: ubuntu-latest
+    env:
+      WIDGETS_KEYSTORE_PASSWORD: ${{ secrets.WIDGETS_KEYSTORE_PASSWORD }}
+      WIDGET_VERSION_NAME: 0.3.${{ github.run_number }}
 
     steps:
       - name: Check out source
@@ -32,6 +35,18 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
+      - name: Restore persistent signing key
+        if: env.WIDGETS_KEYSTORE_PASSWORD != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode signing/widget-studio-signing.p12.enc.b64 > "$RUNNER_TEMP/widget-studio-signing.p12.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 250000 \
+            -in "$RUNNER_TEMP/widget-studio-signing.p12.enc" \
+            -out "$GITHUB_WORKSPACE/app-signing.p12" \
+            -pass env:WIDGETS_KEYSTORE_PASSWORD
+          test -s "$GITHUB_WORKSPACE/app-signing.p12"
+
       - name: Assemble debug APK
         run: gradle assembleDebug
 
@@ -42,3 +57,36 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Assemble persistently signed release APK
+        if: env.WIDGETS_KEYSTORE_PASSWORD != ''
+        run: gradle assembleRelease
+
+      - name: Prepare release asset
+        if: env.WIDGETS_KEYSTORE_PASSWORD != ''
+        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/widget-studio.apk
+
+      - name: Upload signed release APK
+        if: env.WIDGETS_KEYSTORE_PASSWORD != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-studio-signed-release
+          path: app/build/outputs/apk/release/widget-studio.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish latest app release
+        if: github.event_name != 'pull_request' && env.WIDGETS_KEYSTORE_PASSWORD != ''
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: widget-studio-build-${{ github.run_number }}
+          name: Widget Studio build ${{ github.run_number }}
+          body: |
+            VERSION_CODE=${{ github.run_number }}
+            VERSION_NAME=0.3.${{ github.run_number }}
+
+            Automatically published from a successful Android workflow.
+          files: app/build/outputs/apk/release/widget-studio.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
