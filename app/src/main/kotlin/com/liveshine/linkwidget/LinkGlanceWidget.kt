@@ -38,6 +38,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
@@ -77,29 +79,45 @@ class LinkGlanceWidget : GlanceAppWidget() {
         val source = design.imageUri.ifBlank { design.imageUrl }
         if (source.isBlank()) return null
         return try {
-            val input = if (source.startsWith("content://") || source.startsWith("file://")) {
-                context.contentResolver.openInputStream(Uri.parse(source))
+            val bytes = if (source.startsWith("content://") || source.startsWith("file://")) {
+                context.contentResolver.openInputStream(Uri.parse(source))?.use { readLimited(it, 8 * 1024 * 1024) }
             } else {
                 val connection = URL(source).openConnection() as HttpURLConnection
-                connection.connectTimeout = 5_000
-                connection.readTimeout = 7_000
-                connection.setRequestProperty("User-Agent", "Mozilla/5.0 LinkWidgetStudio/1.0")
-                connection.inputStream
-            }
-            input?.use { stream ->
-                val bytes = stream.readBytes()
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                val sample = calculateSampleSize(bounds.outWidth, bounds.outHeight, 520, 420)
-                val options = BitmapFactory.Options().apply {
-                    inSampleSize = sample
-                    inPreferredConfig = Bitmap.Config.RGB_565
+                try {
+                    connection.connectTimeout = 5_000
+                    connection.readTimeout = 7_000
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 LinkWidgetStudio/1.0")
+                    connection.inputStream.use { readLimited(it, 8 * 1024 * 1024) }
+                } finally {
+                    connection.disconnect()
                 }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+            } ?: return null
+
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val sample = calculateSampleSize(bounds.outWidth, bounds.outHeight, 520, 420)
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.RGB_565
             }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun readLimited(input: InputStream, limit: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > limit) throw IllegalArgumentException("Widget image is larger than 8 MB.")
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
     }
 
     private fun calculateSampleSize(width: Int, height: Int, reqWidth: Int, reqHeight: Int): Int {
@@ -133,7 +151,8 @@ private fun AdaptiveWidgetContent(design: WidgetDesign, bitmap: Bitmap?) {
 
     Column(
         modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
-            .background(background).padding(if (compact) 11.dp else 15.dp),
+            .background(background).padding(if (compact) 11.dp else 15.dp)
+            .clickable(actionStartActivity(openIntent)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.Start
     ) {
