@@ -29,9 +29,9 @@ data class WidgetDesign(
         .put("sizePreset", sizePreset)
         .toString()
 
-    fun background(): Int = parseColor(backgroundColor, Color.rgb(36, 35, 56))
+    fun background(): Int = parseColor(backgroundColor, Color.rgb(9, 11, 8))
     fun foreground(): Int = parseColor(textColor, Color.WHITE)
-    fun accent(): Int = parseColor(accentColor, Color.rgb(157, 139, 255))
+    fun accent(): Int = parseColor(accentColor, Color.rgb(216, 245, 0))
 
     companion object {
         fun fromJson(raw: String): WidgetDesign? {
@@ -45,9 +45,9 @@ data class WidgetDesign(
                     buttonLabel = json.optString("buttonLabel", "OPEN").ifBlank { "OPEN" }.take(18),
                     imageUri = json.optString("imageUri"),
                     imageUrl = json.optString("imageUrl"),
-                    backgroundColor = validColor(json.optString("backgroundColor"), "#242338"),
+                    backgroundColor = validColor(json.optString("backgroundColor"), "#090B08"),
                     textColor = validColor(json.optString("textColor"), "#FFFFFF"),
-                    accentColor = validColor(json.optString("accentColor"), "#9D8BFF"),
+                    accentColor = validColor(json.optString("accentColor"), "#D8F500"),
                     sizePreset = json.optString("sizePreset", "compact")
                 )
             } catch (_: Exception) {
