@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var apiKeyField: EditText
     private lateinit var modelField: EditText
     private lateinit var sizeSpinner: Spinner
+    private lateinit var templateSpinner: Spinner
     private lateinit var status: TextView
     private lateinit var apiKeyStatus: TextView
     private lateinit var addWidgetButton: Button
@@ -129,6 +130,29 @@ class MainActivity : Activity() {
             multiline = true,
             light = false
         )
+        addSectionLabel(designCard, "WIDGET TEMPLATE", Color.rgb(197, 215, 139))
+        templateSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf(
+                    "AI chooses automatically",
+                    "Text card",
+                    "Image showcase",
+                    "Metric / statistic",
+                    "Progress tracker",
+                    "Scannable list",
+                    "Quick actions",
+                    "Clock",
+                    "Calendar",
+                    "Media / album cover"
+                )
+            )
+            background = rounded(Color.rgb(35, 39, 34), 14f)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        designCard.addView(templateSpinner, matchWrap().apply { topMargin = dp(4) })
+
         addSectionLabel(designCard, "WIDGET SIZE", Color.rgb(197, 215, 139))
         sizeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
@@ -455,6 +479,19 @@ class MainActivity : Activity() {
             else -> "compact"
         }
 
+        val template = when (templateSpinner.selectedItemPosition) {
+            1 -> "text"
+            2 -> "image"
+            3 -> "metric"
+            4 -> "progress"
+            5 -> "list"
+            6 -> "actions"
+            7 -> "clock"
+            8 -> "calendar"
+            9 -> "media"
+            else -> "auto"
+        }
+
         if (!isValidWebUrl(url)) {
             status.text = "Enter a valid HTTP or HTTPS link."
             return
@@ -488,6 +525,7 @@ class MainActivity : Activity() {
                     metadata = metadata,
                     imageUri = imageUri,
                     sizePreset = size,
+                    templateHint = template,
                     onRetry = { message -> runOnUiThread { status.text = message } }
                 )
                 WidgetPreferences.saveLatest(this, design)
@@ -537,7 +575,7 @@ class MainActivity : Activity() {
         val manager = AppWidgetManager.getInstance(this)
         if (android.os.Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported) {
             val accepted = manager.requestPinAppWidget(
-                ComponentName(this, LinkWidgetProvider::class.java),
+                ComponentName(this, GlanceWidgetReceiver::class.java),
                 null,
                 null
             )
